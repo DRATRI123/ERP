@@ -216,7 +216,15 @@ def me(p: CurrentPrincipal, db: DB) -> MeOut:
                 business_id=b.id, business_name=b.name, role=m.role.code,
                 permissions=sorted(effective_permissions(m)), all_branches=m.all_branches,
                 branch_ids=sorted(m.branch_ids)))
-    return MeOut(user=UserOut.of(user), businesses=summaries)
+    no_access: list[dict[str, str]] = []
+    if not user.owner:
+        for m, b in db.execute(select(Membership, Business).join(Business, Business.id == Membership.business_id)
+                               .where(Membership.user_id == user.id)).all():
+            if m.status != MembershipStatus.ACTIVE:
+                no_access.append({"business_name": b.name, "reason": "suspended"})
+            elif b.status != BusinessStatus.ACTIVE:
+                no_access.append({"business_name": b.name, "reason": "business_inactive"})
+    return MeOut(user=UserOut.of(user), businesses=summaries, no_access=no_access)
 
 
 @router.get("/sessions", response_model=list[SessionOut])

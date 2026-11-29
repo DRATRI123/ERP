@@ -198,3 +198,12 @@ def test_field_rep_role_and_portal_summary(api, owner_headers, s):
     # The rep cannot reach the office screens: no purchases, accounts, settings or users.
     for path in ("/documents?doc_type=purchase_invoice", "/accounting/accounts", "/members"):
         assert s.api.c.get(f"{s.base}{path}", headers=rep_h).status_code == 403, path
+
+
+def test_me_explains_why_a_member_sees_no_business(api, owner_headers, s):
+    rep_h, member = api.member_session(owner_headers, s.bid, "rep9@example.com", "field_rep")
+    me = api.c.get("/api/v1/auth/me", headers=rep_h).json()
+    assert me["no_access"] == [] and len(me["businesses"]) == 1
+    s.post(f"/members/{member['id']}/suspend", {}, expect=200)
+    me = api.c.get("/api/v1/auth/me", headers=rep_h).json()
+    assert me["businesses"] == [] and me["no_access"] == [{"business_name": s.biz["name"], "reason": "suspended"}]

@@ -195,6 +195,7 @@ class MembershipSummary(BaseModel):
 class MeOut(BaseModel):
     user: UserOut
     businesses: list[MembershipSummary]
+    no_access: list[dict[str, str]] = Field(default_factory=list, description="Businesses this account belongs to but cannot open now, with the reason")
 
 
 # ---------------------------------------------------------------------------- businesses

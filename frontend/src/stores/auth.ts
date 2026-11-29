@@ -12,6 +12,7 @@ export interface Membership {
 export interface Me {
   user: { id: string; email: string; full_name: string; phone: string | null; is_owner: boolean; mfa_enabled: boolean; status: string };
   businesses: Membership[];
+  no_access?: { business_name: string; reason: "suspended" | "business_inactive" }[];
 }
 
 interface AuthState {

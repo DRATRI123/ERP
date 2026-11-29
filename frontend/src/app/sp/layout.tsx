@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
+import { NoAccess } from "@/components/layout/no-access";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChatState, useChatStream } from "@/features/chat/use-chat";
 import { useBusiness } from "@/hooks/use-business";
@@ -43,7 +44,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {(isOwner || business?.role !== "field_rep") && <Link href="/dashboard" className="rounded-md bg-white/15 px-2 py-1 text-xs">Full ERP</Link>}
         <button type="button" aria-label="Sign out" className="rounded-md p-1.5 hover:bg-white/15" onClick={async () => { await signOut(); router.replace("/login?next=/sp"); }}><LogOutIcon className="size-4" /></button>
       </header>
-      <main className="flex-1 px-3 pt-3 pb-24">{children}</main>
+      <main className="flex-1 px-3 pt-3 pb-24">{business || isOwner ? children : <NoAccess />}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-md grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)]">
         {TABS.map((t) => (
           <Link key={t.v} href={`/sp?tab=${t.v}`} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", tab === t.v ? "text-primary" : "text-muted-foreground")}>

@@ -18,6 +18,7 @@ import { SalesChart } from "@/features/dashboard/sales-chart";
 import { useApiQuery, useBizQuery, useBusiness } from "@/hooks/use-business";
 import { date, money, qty } from "@/lib/format";
 import { DOC_LABEL, type Dashboard } from "@/lib/types";
+import { NoAccess } from "@/components/layout/no-access";
 import { useAuth } from "@/stores/auth";
 
 interface OverviewRow { business_id: string; name: string; sales_month?: string; sales_prev_period?: string; growth_percent?: string | null; receivable?: string; receivable_overdue?: string }
@@ -31,6 +32,7 @@ export default function DashboardPage() {
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
+  if (!business && !isOwner) return <NoAccess />;
   if (!business) {
     return (
       <Card className="mx-auto mt-10 max-w-lg">
