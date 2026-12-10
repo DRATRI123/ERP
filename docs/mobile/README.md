@@ -12,6 +12,7 @@ entirely on the phone: no server, no account, no network needed.
 
 Documents:
 
+- [install.md](install.md) — screenshots, installing the APK on a phone, first-run setup, building from source
 - [architecture.md](architecture.md) — layers, decisions and why
 - [database.md](database.md) — schema, migrations, invariants
 - [api.md](api.md) — every engine method and the error envelope
