@@ -30,7 +30,7 @@ What is built and tested, and what is not. Nothing below is marked done if it is
 | Multiple businesses, GSTIN/PAN/state validation, invoice numbering formats per financial year | Done, tested |
 | Products & services: HSN/SAC, GST, barcode/SKU lookup, categories, units, batches & expiry, opening stock, low-stock alerts, duplicate, archive | Done, tested |
 | Customers & suppliers: opening balance, credit limit (with override), ledger, statement PDF/CSV, walk-in customers | Done, tested |
-| Billing: tax invoice / bill of supply, estimate, quotation, proforma, delivery challan, credit note (sales return), purchase bill, debit note (purchase return); conversions; inclusive/exclusive prices; CGST/SGST/UTGST/IGST by place of supply; cess; discounts; charges; round-off; revisions; cancellation | Done, tested |
+| Billing: tax invoice / bill of supply, estimate, quotation, proforma, delivery challan, credit note (sales return), purchase bill, debit note (purchase return), purchase order (no stock or accounting effect until it becomes a purchase bill; the order lists the bills made from it); conversions; inclusive/exclusive prices; CGST/SGST/UTGST/IGST by place of supply; cess; discounts; charges; round-off; revisions; cancellation | Done, tested |
 | No duplicate invoice numbers; idempotent saves (`client_ref`); everything in one transaction | Done, tested |
 | Payments: cash/UPI/bank/card/cheque, split, partial, advance, allocation (auto or manual), void, refunds via credit notes | Done, tested. UPI is recorded manually; **there is no payment-gateway verification**. |
 | Inventory ledger: every change is a movement; moving weighted-average cost; adjustments with reason; negative stock blocked unless allowed | Done, tested |
@@ -44,7 +44,7 @@ What is built and tested, and what is not. Nothing below is marked done if it is
 | PIN lock (Argon2, lockout), fingerprint/face unlock, auto-lock after 60 s in background | Done |
 | Encrypted backups with passphrase, verification, preview, typed confirmation, previous data kept on restore; key-loss recovery | Done, tested |
 | Light/dark theme, 48 dp touch targets, screen-reader labels | Done |
-| Not done | Direct Bluetooth ESC/POS thermal printing (printing goes through Android print services instead); scheduled automatic backups; reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); purchase orders; iOS build; e-invoicing/e-way bill (needs government APIs); translated app screens (printed documents are translated). |
+| Not done | Direct Bluetooth ESC/POS thermal printing (printing goes through Android print services instead); scheduled automatic backups; reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); iOS build; e-invoicing/e-way bill (needs government APIs); translated app screens (printed documents are translated). |
 
 The APK and AAB are produced by the `mobile` GitHub Actions workflow (this development
 environment has no Android SDK). See [deployment.md](deployment.md).

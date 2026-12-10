@@ -147,7 +147,8 @@ export type DocType =
   | 'proforma'
   | 'delivery_challan'
   | 'purchase_invoice'
-  | 'debit_note';
+  | 'debit_note'
+  | 'purchase_order';
 
 export type PaymentMode = 'cash' | 'upi' | 'bank' | 'card' | 'cheque' | 'other';
 
@@ -310,8 +311,18 @@ export interface BillDocument {
   cancel_reason: string | null;
   created_at: string;
   amount_in_words: string;
+  /** Documents made from this one; filled by documents.get only. */
+  converted_to: LinkedDocument[];
   lines: DocumentLine[];
   breakup: TaxBreakup[];
+}
+
+export interface LinkedDocument {
+  id: string;
+  doc_type: DocType;
+  number: string;
+  doc_date: string;
+  grand_total: Paise;
 }
 
 export interface Payment {

@@ -534,3 +534,77 @@ fn preferences_are_namespaced() {
     );
     assert_eq!(e["code"], "validation");
 }
+
+#[test]
+fn purchase_order_does_not_touch_stock_or_books_until_billed() {
+    let mut c = setup();
+    let t = today();
+    let pid = product(&mut c, "Ashwagandha", 20_000, 10_000, 500, 5_000);
+    let sid = supplier(&mut c, "Herbal Traders", Some("24AABCH1234B1Z"));
+    let tb_before = c.b("accounting.trial_balance", json!({}));
+
+    // a supplier is required, payments are refused
+    c.b_err(
+        "document.create",
+        json!({"document": {
+            "doc_type": "purchase_order", "doc_date": t,
+            "lines": [{"product_id": pid, "qty": 10_000, "unit_price": 9_000}]
+        }}),
+    );
+    c.b_err(
+        "document.create",
+        json!({"document": {
+            "doc_type": "purchase_order", "doc_date": t, "party_id": sid,
+            "lines": [{"product_id": pid, "qty": 10_000, "unit_price": 9_000}],
+            "payments": [{"mode": "cash", "amount": 1_000}]
+        }}),
+    );
+
+    let po = c.b(
+        "document.create",
+        json!({"document": {
+            "doc_type": "purchase_order", "doc_date": t, "party_id": sid,
+            "lines": [{"product_id": pid, "qty": 10_000, "unit_price": 9_000}]
+        }}),
+    );
+    assert!(po["number"].as_str().unwrap().starts_with("PO/"));
+    assert_eq!(po["title"], "Purchase Order");
+    assert_eq!(po["payment_status"], "n/a");
+    assert_eq!(c.b("product.get", json!({"id": pid}))["stock"], 5_000);
+    assert_eq!(c.b("party.get", json!({"id": sid}))["balance"], 0);
+    assert_eq!(c.b("accounting.trial_balance", json!({})), tb_before);
+    // not counted as a purchase
+    let dash = c.b("dashboard.get", json!({"from": t, "to": t}));
+    assert_eq!(dash["purchases"].as_i64().unwrap_or(0), 0);
+
+    // only a purchase bill can be made from it
+    c.b_err(
+        "document.convert",
+        json!({"id": po["id"], "to": "sales_invoice"}),
+    );
+    let bill = c.b(
+        "document.convert",
+        json!({"id": po["id"], "to": "purchase_invoice", "create": true}),
+    );
+    assert_eq!(bill["doc_type"], "purchase_invoice");
+    assert_eq!(bill["reference_id"], po["id"]);
+    assert_eq!(bill["grand_total"], po["grand_total"]);
+    assert_eq!(c.b("product.get", json!({"id": pid}))["stock"], 15_000);
+    assert_eq!(
+        c.b("party.get", json!({"id": sid}))["balance"],
+        -bill["grand_total"].as_i64().unwrap()
+    );
+
+    // the order shows the bill made from it; a cancelled bill drops off the list
+    let po_now = c.b("document.get", json!({"id": po["id"]}));
+    assert_eq!(po_now["converted_to"][0]["id"], bill["id"]);
+    assert_eq!(po_now["converted_to"][0]["number"], bill["number"]);
+    c.b(
+        "document.cancel",
+        json!({"id": bill["id"], "reason": "wrong supplier"}),
+    );
+    let po_now = c.b("document.get", json!({"id": po["id"]}));
+    assert_eq!(po_now["converted_to"].as_array().unwrap().len(), 0);
+    c.books_balance();
+    c.integrity_ok();
+}

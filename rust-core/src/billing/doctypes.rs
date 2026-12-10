@@ -27,7 +27,7 @@ pub struct DocSpec {
     pub party_required: bool,
 }
 
-pub const SPECS: [DocSpec; 8] = [
+pub const SPECS: [DocSpec; 9] = [
     DocSpec {
         code: "sales_invoice",
         title: "Tax Invoice",
@@ -106,6 +106,16 @@ pub const SPECS: [DocSpec; 8] = [
         stock: -1,
         posts: true,
         payment_direction: Some("in"),
+        party_required: true,
+    },
+    DocSpec {
+        code: "purchase_order",
+        title: "Purchase Order",
+        prefix: "PO",
+        side: Side::Purchase,
+        stock: 0,
+        posts: false,
+        payment_direction: None,
         party_required: true,
     },
 ];

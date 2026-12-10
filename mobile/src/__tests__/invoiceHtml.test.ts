@@ -1,4 +1,5 @@
 import { DEFAULT_INVOICE_PREFS, escapeHtml, renderInvoiceHtml, scriptsNeeded, type InvoicePrefs } from '../services/invoiceHtml';
+import { translatedTitle } from '../i18n/invoice';
 import { business, invoice } from '../testing/fixtures';
 
 const prefs = (p: Partial<InvoicePrefs> = {}): InvoicePrefs => ({ ...DEFAULT_INVOICE_PREFS, ...p });
@@ -75,5 +76,18 @@ describe('invoice HTML', () => {
 
   it('escapes all HTML special characters', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+  });
+
+  it('translates every title the engine prints', () => {
+    // Mirrors the titles in rust-core/src/billing/doctypes.rs (and "Bill of Supply").
+    const titles = [
+      'Tax Invoice', 'Bill of Supply', 'Credit Note (Sales Return)', 'Estimate', 'Quotation', 'Proforma Invoice',
+      'Delivery Challan', 'Purchase Bill', 'Debit Note (Purchase Return)', 'Purchase Order',
+    ];
+    for (const t of titles) {
+      expect(translatedTitle(t, 'hi')).toBeTruthy();
+      expect(translatedTitle(t, 'gu')).toBeTruthy();
+      expect(translatedTitle(t, 'en')).toBeNull();
+    }
   });
 });

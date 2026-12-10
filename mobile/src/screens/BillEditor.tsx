@@ -350,7 +350,7 @@ export function BillEditor() {
         <Chips
           value={docType}
           onChange={(k) => setDocType(k)}
-          options={(purchaseSide ? (['purchase_invoice', 'debit_note'] as DocType[]) : (['sales_invoice', 'estimate', 'quotation', 'proforma', 'delivery_challan', 'credit_note'] as DocType[])).map((k) => ({ key: k, label: DOC_TYPE_NAMES[k] }))}
+          options={(purchaseSide ? (['purchase_invoice', 'purchase_order', 'debit_note'] as DocType[]) : (['sales_invoice', 'estimate', 'quotation', 'proforma', 'delivery_challan', 'credit_note'] as DocType[])).map((k) => ({ key: k, label: DOC_TYPE_NAMES[k] }))}
         />
       ) : null}
 

@@ -72,6 +72,7 @@ export const invoice: BillDocument = {
   cancel_reason: null,
   created_at: '2026-12-10T10:00:00Z',
   amount_in_words: 'Rupees Two Hundred Eighty Only',
+  converted_to: [],
   breakup: [{ rate_bp: 1200, taxable: 25000, cgst: 1500, sgst: 1500, igst: 0, cess: 0 }],
   lines: [
     { id: 'l1', line_no: 1, product_id: 'x', description: 'Ashwagandha Churna', hsn_sac: '3004', unit: 'pcs', qty: 2000, unit_price: 10000, discount_bp: 0, discount_amount: 0, gst_rate_bp: 1200, cess_rate_bp: 0, tax_category: 'taxable', is_charge: false, batch_no: 'B12', expiry_date: '2027-06-30', gross: 20000, discount: 0, taxable: 20000, cgst: 1200, sgst: 1200, igst: 0, cess: 0, total: 22400 },

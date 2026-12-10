@@ -33,6 +33,7 @@ rate list is data (the `tax_rates` table, changed with the engine's `tax_rate.up
 
 ## Labels printed
 
-Tax Invoice (registered seller charging GST), Bill of Supply (no GST), Credit Note, Debit Note,
-Estimate, Quotation, Proforma Invoice, Delivery Challan. Hindi and Gujarati titles are printed
+Tax Invoice (registered seller charging GST), Bill of Supply (no GST), Credit Note (Sales Return),
+Debit Note (Purchase Return), Estimate, Quotation, Proforma Invoice, Delivery Challan, Purchase Bill,
+Purchase Order. Hindi and Gujarati titles are printed
 alongside the English one; translations should be reviewed by a native speaker.

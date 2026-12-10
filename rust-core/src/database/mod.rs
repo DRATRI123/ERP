@@ -12,7 +12,13 @@ use serde::Serialize;
 use crate::error::{CoreError, CoreResult};
 
 /// Ordered list of migrations. `PRAGMA user_version` stores how many have been applied.
-pub const MIGRATIONS: &[(&str, &str)] = &[("0001_init", include_str!("migrations/0001_init.sql"))];
+pub const MIGRATIONS: &[(&str, &str)] = &[
+    ("0001_init", include_str!("migrations/0001_init.sql")),
+    (
+        "0002_document_links",
+        include_str!("migrations/0002_document_links.sql"),
+    ),
+];
 
 pub fn schema_version() -> i64 {
     MIGRATIONS.len() as i64

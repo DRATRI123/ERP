@@ -1,7 +1,8 @@
 # Database
 
 One SQLCipher-encrypted SQLite file per phone: `<app files>/data/billing.db`. Only the Rust
-engine opens it. Schema: [`rust-core/src/database/migrations/0001_init.sql`](../../rust-core/src/database/migrations/0001_init.sql).
+engine opens it. Schema: [`rust-core/src/database/migrations/`](../../rust-core/src/database/migrations/) (`0001_init.sql`, then
+`0002_document_links.sql`, an index for finding the documents made from a document).
 
 ## Settings on open
 

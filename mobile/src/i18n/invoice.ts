@@ -163,24 +163,26 @@ const TITLES: Record<Exclude<InvoiceLang, 'en'>, Record<string, string>> = {
   hi: {
     'Tax Invoice': 'कर बीजक',
     'Bill of Supply': 'आपूर्ति बिल',
-    'Credit Note': 'क्रेडिट नोट',
-    'Debit Note': 'डेबिट नोट',
+    'Credit Note (Sales Return)': 'क्रेडिट नोट (बिक्री वापसी)',
+    'Debit Note (Purchase Return)': 'डेबिट नोट (खरीद वापसी)',
     Estimate: 'अनुमान पत्र',
     Quotation: 'कोटेशन',
     'Proforma Invoice': 'प्रोफ़ॉर्मा बिल',
     'Delivery Challan': 'डिलीवरी चालान',
-    'Purchase Invoice': 'खरीद बिल',
+    'Purchase Bill': 'खरीद बिल',
+    'Purchase Order': 'खरीद आदेश',
   },
   gu: {
     'Tax Invoice': 'કર ભરતિયું',
     'Bill of Supply': 'પુરવઠા બિલ',
-    'Credit Note': 'ક્રેડિટ નોટ',
-    'Debit Note': 'ડેબિટ નોટ',
+    'Credit Note (Sales Return)': 'ક્રેડિટ નોટ (વેચાણ પરત)',
+    'Debit Note (Purchase Return)': 'ડેબિટ નોટ (ખરીદ પરત)',
     Estimate: 'અંદાજપત્ર',
     Quotation: 'ભાવપત્રક',
     'Proforma Invoice': 'પ્રોફોર્મા બિલ',
     'Delivery Challan': 'ડિલિવરી ચલણ',
-    'Purchase Invoice': 'ખરીદ બિલ',
+    'Purchase Bill': 'ખરીદ બિલ',
+    'Purchase Order': 'ખરીદ ઓર્ડર',
   },
 };
 
@@ -199,4 +201,5 @@ export const DOC_TYPE_NAMES: Record<DocType, string> = {
   delivery_challan: 'Delivery challan',
   purchase_invoice: 'Purchase bill',
   debit_note: 'Debit note / purchase return',
+  purchase_order: 'Purchase order',
 };

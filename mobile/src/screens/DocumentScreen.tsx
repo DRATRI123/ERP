@@ -26,6 +26,7 @@ const CONVERSIONS: Partial<Record<DocType, { to: DocType; label: string }[]>> = 
     { to: 'delivery_challan', label: 'Make delivery challan' },
   ],
   purchase_invoice: [{ to: 'debit_note', label: 'Purchase return / debit note' }],
+  purchase_order: [{ to: 'purchase_invoice', label: 'Goods received: make purchase bill' }],
 };
 
 export function DocumentScreen() {
@@ -110,6 +111,23 @@ export function DocumentScreen() {
             ))
           : null}
       </View>
+
+      {doc.converted_to?.length ? (
+        <>
+          <SectionTitle>Made from this {DOC_TYPE_NAMES[doc.doc_type].toLowerCase()}</SectionTitle>
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            {doc.converted_to.map((d) => (
+              <ListItem
+                key={d.id}
+                title={`${DOC_TYPE_NAMES[d.doc_type] ?? d.doc_type} ${d.number}`}
+                subtitle={formatDate(d.doc_date)}
+                right={formatINR(d.grand_total)}
+                onPress={() => router.push(routes.document(d.id))}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle>Items</SectionTitle>
       <Card style={{ padding: 0, overflow: 'hidden' }}>

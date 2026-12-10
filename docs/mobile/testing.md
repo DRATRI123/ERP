@@ -6,7 +6,7 @@
 |---|---|---|
 | unit (`src/**`) | 36 | money rounding, Indian formatting, GST computation (inclusive/exclusive, intra/inter-state, UTGST, cess, categories), amount in words, GSTIN/PAN/phone/HSN validation, numbering tokens, UPI link and QR, migrations |
 | `tests/e2e_scenario.rs` | 1 | The 11-step scenario: create business → product → customer → GST invoice → partial payment → second payment → outstanding → stock reduced → cancel → stock and payments restored → backup → change data → restore → history identical; plus idempotent re-submit, raw-delete refusal and balanced books |
-| `tests/engine_rules.rs` | 13 | purchases (stock, cost, input tax), sales return, editing an invoice (reverse and reapply), place of supply → IGST/UTGST, bill of supply for unregistered sellers, stock and credit limits with rollback, sequential unique numbers, payment void and expenses, every report runs, CSV import preview/commit, PIN lockout and wrong key, bad requests, preference namespace |
+| `tests/engine_rules.rs` | 14 | purchases (stock, cost, input tax), purchase orders (no stock or books until billed, linked bills), sales return, editing an invoice (reverse and reapply), place of supply → IGST/UTGST, bill of supply for unregistered sellers, stock and credit limits with rollback, sequential unique numbers, payment void and expenses, every report runs, CSV import preview/commit, PIN lockout and wrong key, bad requests, preference namespace |
 | `tests/data_safety_and_scale.rs` | 3 (+1 ignored) | deletes refused at the SQL level, interrupted transactions roll back, a moderate dataset; the full-size run is `cargo test --release --test data_safety_and_scale full_size -- --ignored --nocapture` |
 
 `cargo clippy --all-targets --features jni -- -D warnings` and `cargo fmt --check` are clean.
@@ -22,7 +22,7 @@ creates a business, product and invoice, checks an error envelope and a ₹ UTF-
 | Suite | Tests | Covers |
 |---|---|---|
 | `utilities.test.ts` | 9 | rupee/quantity/rate parsing without floats, Indian grouping, date ranges, CSV parsing, formula-injection guard, column mapping |
-| `invoiceHtml.test.ts` | 9 | stored amounts printed, HTML escaping, no network references in any template/paper, IGST vs CGST/SGST, Gujarati/Hindi labels and font embedding only when needed, UPI QR only when due, unsafe image/SVG rejected, cancelled stamp |
+| `invoiceHtml.test.ts` | 10 | Hindi/Gujarati title for every engine document title, stored amounts printed, HTML escaping, no network references in any template/paper, IGST vs CGST/SGST, Gujarati/Hindi labels and font embedding only when needed, UPI QR only when due, unsafe image/SVG rejected, cancelled stamp |
 | `engine.test.ts` | 6 | envelope handling, missing engine, error fields, restore always sends `confirm: true`, report column formatting |
 | `ui.test.tsx` | 4 | typed confirmation for restore, reason required to cancel, PIN pad, accessibility state |
 

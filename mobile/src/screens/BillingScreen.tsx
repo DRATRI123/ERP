@@ -13,13 +13,14 @@ import { font, radius, space, touch, useTheme } from '../theme';
 import { formatDate } from '../utilities/dates';
 import { formatINR } from '../utilities/money';
 
-type Filter = 'sales' | 'returns' | 'quotes' | 'challans' | 'purchases';
+type Filter = 'sales' | 'returns' | 'quotes' | 'challans' | 'purchases' | 'orders';
 const FILTERS: { key: Filter; label: string; types: DocType[] }[] = [
   { key: 'sales', label: 'Sales', types: ['sales_invoice'] },
   { key: 'quotes', label: 'Estimates & quotes', types: ['estimate', 'quotation', 'proforma'] },
   { key: 'challans', label: 'Challans', types: ['delivery_challan'] },
   { key: 'returns', label: 'Returns', types: ['credit_note', 'debit_note'] },
   { key: 'purchases', label: 'Purchases', types: ['purchase_invoice'] },
+  { key: 'orders', label: 'Purchase orders', types: ['purchase_order'] },
 ];
 const PAGE = 50;
 
@@ -60,6 +61,7 @@ export function BillingScreen() {
         <Button title="Payments" variant="ghost" onPress={() => router.push(routes.payments)} />
         <Button title="Estimate / quotation" variant="ghost" onPress={() => router.push(routes.newBill('estimate'))} />
         <Button title="Delivery challan" variant="ghost" onPress={() => router.push(routes.newBill('delivery_challan'))} />
+        <Button title="Purchase order" variant="ghost" onPress={() => router.push(routes.newBill('purchase_order'))} />
       </Row>
       <Segmented options={FILTERS} value={filter} onChange={(f) => { setFilter(f); setLimit(PAGE); }} />
       <TextInput

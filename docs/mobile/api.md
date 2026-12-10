@@ -49,8 +49,8 @@ Business-scoped methods take `business_id`.
 | `document.create` | `document` (with optional `payments`, `client_ref`, `override_credit_limit`) | document |
 | `document.update` | `id`, `document` | new revision |
 | `document.cancel` | `id`, `reason` | cancelled document |
-| `document.get` / `list` | `id` / `query` | document(s) |
-| `document.convert` | `id`, `to` | a `document` input ready to edit and create |
+| `document.get` / `list` | `id` / `query` | document(s); `get` also returns `converted_to`, the documents made from it (cancelled ones left out) |
+| `document.convert` | `id`, `to` | a `document` input ready to edit and create. Allowed: estimate/quotation/proforma/challan → invoice, invoice → credit note or challan, purchase order → purchase bill, purchase bill → debit note |
 | `payment.record` | `payment {party_id, direction, amount, mode, allocations[] or auto_allocate, client_ref}` | payment |
 | `payment.allocate` / `void` / `get` / `list` | | payment(s) |
 | `expense.create` / `void` / `list` | | expense(s) |

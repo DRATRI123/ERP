@@ -849,8 +849,8 @@ pub fn cancel(
     get(conn, business_id, id)
 }
 
-/// Turn an estimate / quotation / proforma / challan into an invoice (or an invoice into a
-/// credit note for a return), copying the current lines.
+/// Turn an estimate / quotation / proforma / challan into an invoice, a purchase order into a
+/// purchase bill, or an invoice into a credit note for a return, copying the current lines.
 pub fn conversion_input(
     conn: &Connection,
     business_id: &str,
@@ -868,6 +868,7 @@ pub fn conversion_input(
             "sales_invoice"
         ) | ("sales_invoice", "credit_note" | "delivery_challan")
             | ("purchase_invoice", "debit_note")
+            | ("purchase_order", "purchase_invoice")
     );
     if !allowed || doc.status == "cancelled" {
         return Err(CoreError::validation(format!(
@@ -1006,8 +1007,20 @@ pub struct Document {
     pub created_at: String,
     pub updated_at: String,
     pub amount_in_words: String,
+    /// Documents made from this one (an estimate's invoice, a purchase order's bills, an
+    /// invoice's returns), filled by `get` only; cancelled ones are left out.
+    pub converted_to: Vec<LinkedDocument>,
     pub lines: Vec<DocumentLine>,
     pub breakup: Vec<compute::TaxBreakup>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct LinkedDocument {
+    pub id: String,
+    pub doc_type: String,
+    pub number: String,
+    pub doc_date: String,
+    pub grand_total: Paise,
 }
 
 const DOC_COLUMNS: &str = "id, business_id, doc_type, number, fy_label, doc_date, due_date, party_id, party_name, party_phone,
@@ -1094,6 +1107,7 @@ fn doc_from_row(r: &Row) -> rusqlite::Result<Document> {
         created_at: r.get(38)?,
         updated_at: r.get(39)?,
         amount_in_words: crate::taxation::words::rupees_in_words(grand),
+        converted_to: Vec::new(),
         lines: Vec::new(),
         breakup: Vec::new(),
     })
@@ -1161,6 +1175,21 @@ pub fn get(conn: &Connection, business_id: &str, id: &str) -> CoreResult<Documen
         b.cess += l.cess;
     }
     doc.breakup = map.into_values().collect();
+    let mut stmt = conn.prepare(
+        "SELECT id, doc_type, number, doc_date, grand_total FROM documents
+          WHERE business_id = ?1 AND reference_id = ?2 AND status <> 'cancelled'
+          ORDER BY doc_date, created_at",
+    )?;
+    let linked = stmt.query_map(params![business_id, id], |r| {
+        Ok(LinkedDocument {
+            id: r.get(0)?,
+            doc_type: r.get(1)?,
+            number: r.get(2)?,
+            doc_date: r.get(3)?,
+            grand_total: r.get(4)?,
+        })
+    })?;
+    doc.converted_to = linked.collect::<Result<_, _>>()?;
     Ok(doc)
 }
 
