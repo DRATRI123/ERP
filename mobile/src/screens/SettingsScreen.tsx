@@ -4,6 +4,8 @@ import { Alert } from 'react-native';
 
 import { PickerModal } from '../components/pickers';
 import { Badge, Card, ListItem, Screen, SectionTitle, Segmented, T } from '../components/ui';
+import { useT } from '../i18n/context';
+import { UI_LANG_NAMES, type UiLang } from '../i18n/ui';
 import { errorMessage } from '../hooks/useEngine';
 import { routes } from '../navigation/routes';
 import { api } from '../services/engine';
@@ -13,6 +15,7 @@ import { space, ThemePreferenceContext, type ThemePreference } from '../theme';
 export function SettingsScreen() {
   const s = useSession();
   const { pref, setPref } = useContext(ThemePreferenceContext);
+  const { tr, lang, setLang } = useT();
   const [switcher, setSwitcher] = useState(false);
   const [checking, setChecking] = useState(false);
 
@@ -21,15 +24,15 @@ export function SettingsScreen() {
     try {
       const r = await api.integrity();
       Alert.alert(
-        r.ok ? 'All checks passed' : 'Problems found',
+        r.ok ? tr('settings.allPassed') : tr('settings.problems'),
         r.ok
-          ? 'Database file, links, double-entry balance, stock ledger and bill payments are consistent.'
+          ? tr('settings.allPassedText')
           : [r.sqlite !== 'ok' ? `Database: ${r.sqlite}` : '', r.unbalanced_journal_entries ? `${r.unbalanced_journal_entries} unbalanced journal entries` : '', ...r.stock_mismatches, ...r.document_mismatches]
               .filter(Boolean)
               .join('\n'),
       );
     } catch (e) {
-      Alert.alert('Check failed', errorMessage(e));
+      Alert.alert(tr('settings.checkFailed'), errorMessage(e));
     } finally {
       setChecking(false);
     }
@@ -38,46 +41,49 @@ export function SettingsScreen() {
   return (
     <Screen>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <ListItem title={s.business?.name ?? ''} subtitle={s.business?.gstin ? `GSTIN ${s.business.gstin}` : 'Business profile'} right="Edit" onPress={() => s.business && router.push(routes.business(s.business.id))} />
-        <ListItem title="Switch business" subtitle={`${s.businesses.length} on this phone`} onPress={() => setSwitcher(true)} />
-        <ListItem title="Add another business" onPress={() => router.push(routes.business('new'))} />
+        <ListItem title={s.business?.name ?? ''} subtitle={s.business?.gstin ? `GSTIN ${s.business.gstin}` : tr('settings.businessProfile')} right={tr('settings.edit')} onPress={() => s.business && router.push(routes.business(s.business.id))} />
+        <ListItem title={tr('settings.switchBusiness')} subtitle={tr('settings.onThisPhone', { count: s.businesses.length })} onPress={() => setSwitcher(true)} />
+        <ListItem title={tr('settings.addBusiness')} onPress={() => router.push(routes.business('new'))} />
       </Card>
 
-      <SectionTitle>Billing</SectionTitle>
+      <SectionTitle>{tr('settings.billing')}</SectionTitle>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <ListItem title="Invoice design & printing" subtitle="Template, paper size, language, colours, signature" onPress={() => router.push(routes.invoiceSettings)} />
-        <ListItem title="Bluetooth printer" subtitle="58/80 mm thermal receipt printer" onPress={() => router.push(routes.printer)} />
-        <ListItem title="Customers" onPress={() => router.push(routes.parties('customer'))} />
-        <ListItem title="Suppliers" onPress={() => router.push(routes.parties('supplier'))} />
-        <ListItem title="Expenses" onPress={() => router.push(routes.expenses)} />
-        <ListItem title="Import products or parties (CSV)" onPress={() => router.push(routes.importData)} />
+        <ListItem title={tr('settings.invoiceDesign')} subtitle={tr('settings.invoiceDesignHint')} onPress={() => router.push(routes.invoiceSettings)} />
+        <ListItem title={tr('settings.printer')} subtitle={tr('settings.printerHint')} onPress={() => router.push(routes.printer)} />
+        <ListItem title={tr('common.customers')} onPress={() => router.push(routes.parties('customer'))} />
+        <ListItem title={tr('common.suppliers')} onPress={() => router.push(routes.parties('supplier'))} />
+        <ListItem title={tr('common.expenses')} onPress={() => router.push(routes.expenses)} />
+        <ListItem title={tr('settings.import')} onPress={() => router.push(routes.importData)} />
       </Card>
 
-      <SectionTitle>Data & security</SectionTitle>
+      <SectionTitle>{tr('settings.dataSecurity')}</SectionTitle>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <ListItem title="Backup & restore" subtitle="Encrypted backups with your passphrase" onPress={() => router.push(routes.backup)} />
-        <ListItem title="App lock" subtitle={s.pinSet ? 'PIN is on' : 'PIN is off'} onPress={() => router.push(routes.security)} />
-        <ListItem title={checking ? 'Checking…' : 'Check data integrity'} subtitle="Verifies the database, books and stock ledger" onPress={() => void integrity()} />
-        {s.pinSet ? <ListItem title="Lock now" onPress={() => s.lockNow()} /> : null}
+        <ListItem title={tr('settings.backup')} subtitle={tr('settings.backupHint')} onPress={() => router.push(routes.backup)} />
+        <ListItem title={tr('settings.appLock')} subtitle={tr(s.pinSet ? 'settings.pinOn' : 'settings.pinOff')} onPress={() => router.push(routes.security)} />
+        <ListItem title={tr(checking ? 'settings.checking' : 'settings.integrity')} subtitle={tr('settings.integrityHint')} onPress={() => void integrity()} />
+        {s.pinSet ? <ListItem title={tr('settings.lockNow')} onPress={() => s.lockNow()} /> : null}
       </Card>
 
-      <SectionTitle>Appearance</SectionTitle>
-      <Segmented<ThemePreference> value={pref} onChange={setPref} options={[{ key: 'system', label: 'System' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} />
+      <SectionTitle>{tr('settings.language')}</SectionTitle>
+      <Segmented<UiLang> value={lang} onChange={setLang} options={(Object.keys(UI_LANG_NAMES) as UiLang[]).map((k) => ({ key: k, label: UI_LANG_NAMES[k] }))} />
+      <T size="caption" tone="muted" style={{ marginTop: space.xs }}>{tr('settings.languageHint')}</T>
+
+      <SectionTitle>{tr('settings.appearance')}</SectionTitle>
+      <Segmented<ThemePreference> value={pref} onChange={setPref} options={[{ key: 'system', label: tr('settings.system') }, { key: 'light', label: tr('settings.light') }, { key: 'dark', label: tr('settings.dark') }]} />
 
       <Card style={{ marginTop: space.xl }}>
-        <T weight="700">Offline & private</T>
+        <T weight="700">{tr('settings.offline')}</T>
         <T size="small" tone="muted">
-          All data is stored only on this phone in an encrypted database. The app makes no network requests. Keep regular backups
-          off the phone.
+          {tr('settings.offlineText')}
         </T>
-        <Badge label="Works fully offline" tone="success" />
+        <Badge label={tr('settings.worksOffline')} tone="success" />
       </Card>
 
       <PickerModal
         visible={switcher}
-        title="Switch business"
+        title={tr('settings.switchBusiness')}
         searchable={false}
-        options={s.businesses.map((b) => ({ key: b.id, label: b.name, sub: b.id === s.business?.id ? 'Current' : b.gstin ?? undefined }))}
+        options={s.businesses.map((b) => ({ key: b.id, label: b.name, sub: b.id === s.business?.id ? tr('settings.current') : b.gstin ?? undefined }))}
         onClose={() => setSwitcher(false)}
         onPick={(id) => {
           setSwitcher(false);

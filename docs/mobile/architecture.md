@@ -105,6 +105,7 @@ mobile/
   src/navigation/    typed routes and report catalogue
   src/i18n/          invoice labels in English, Hindi, Gujarati
   src/theme/         colour, spacing and type tokens (light/dark)
+  src/i18n/          screen language (en/hi/gu) with useT(), printed-invoice labels and titles
   src/utilities/     money, dates, CSV — conversion only, no arithmetic on amounts
   modules/billing-core/  Expo module (Kotlin) loading libbilling_core.so
 ```

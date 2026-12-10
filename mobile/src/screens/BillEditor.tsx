@@ -11,7 +11,8 @@ import { Alert, Pressable, View } from 'react-native';
 import { PickerModal, SelectField } from '../components/pickers';
 import { Badge, Button, Card, Chips, ErrorBox, Field, KV, Loading, Row, Screen, SectionTitle, T, Toggle } from '../components/ui';
 import { errorMessage, fieldOf } from '../hooks/useEngine';
-import { DOC_TYPE_NAMES } from '../i18n/invoice';
+import { useT } from '../i18n/context';
+import type { UiKey } from '../i18n/ui';
 import type { DocType, DocumentInput, DocumentPreview, LineIn, Party, PaymentMode, Product } from '../models/types';
 import { routes } from '../navigation/routes';
 import { api, EngineError } from '../services/engine';
@@ -97,7 +98,7 @@ function lineFromInput(l: LineIn): EditorLine {
 }
 
 /** Lines that can be sent to the engine; `index` maps preview lines back to editor lines. */
-function buildLines(lines: EditorLine[]): { lines: LineIn[]; index: number[]; problems: Record<string, string> } {
+function buildLines(lines: EditorLine[], tr: (k: UiKey) => string): { lines: LineIn[]; index: number[]; problems: Record<string, string> } {
   const out: LineIn[] = [];
   const index: number[] = [];
   const problems: Record<string, string> = {};
@@ -105,10 +106,10 @@ function buildLines(lines: EditorLine[]): { lines: LineIn[]; index: number[]; pr
     const qty = parseQty(l.qty);
     const price = parseRupees(l.price);
     const disc = l.discount.trim() ? parseRate(l.discount) : 0;
-    if (!l.description.trim()) problems[l.key] = 'Enter an item name';
-    else if (qty === null || qty <= 0) problems[l.key] = 'Enter a quantity';
-    else if (price === null || price < 0) problems[l.key] = 'Enter a valid price';
-    else if (disc === null) problems[l.key] = 'Discount must be a percentage';
+    if (!l.description.trim()) problems[l.key] = tr('bill.err.itemName');
+    else if (qty === null || qty <= 0) problems[l.key] = tr('bill.err.qty');
+    else if (price === null || price < 0) problems[l.key] = tr('bill.err.price');
+    else if (disc === null) problems[l.key] = tr('bill.err.discount');
     else if (l.expiry_date && !isValidIsoDate(l.expiry_date)) problems[l.key] = 'Expiry must be YYYY-MM-DD';
     if (problems[l.key]) return;
     out.push({
@@ -134,6 +135,7 @@ export function BillEditor() {
   const params = useLocalSearchParams<{ type?: string; from?: string; edit?: string; party?: string }>();
   const s = useSession();
   const { c } = useTheme();
+  const { tr, docName, lang } = useT();
   const business = s.business!;
   const specs = s.constants?.doc_types ?? [];
   const [docType, setDocType] = useState<DocType>((params.type as DocType) || 'sales_invoice');
@@ -210,7 +212,7 @@ export function BillEditor() {
     if (!params.edit && business.payment_terms_days > 0 && docType === 'sales_invoice') setDueDate(addDays(date, business.payment_terms_days));
   }, [date, docType, business.payment_terms_days, params.edit]);
 
-  const built = useMemo(() => buildLines(lines), [lines]);
+  const built = useMemo(() => buildLines(lines, tr), [lines, tr]);
 
   const input = useMemo((): DocumentInput => {
     const ch = charges
@@ -276,9 +278,9 @@ export function BillEditor() {
       try {
         const p = await api.products.findByCode(s.biz, code);
         if (p) addProduct(p);
-        else Alert.alert('Not found', `No product has the code ${code}.`, [{ text: 'OK' }, { text: 'Add product', onPress: () => router.push(routes.product('new')) }]);
+        else Alert.alert(tr('products.notFound'), tr('products.notFoundCode', { code }), [{ text: tr('common.ok') }, { text: tr('products.add'), onPress: () => router.push(routes.product('new')) }]);
       } catch (e) {
-        Alert.alert('Scan failed', errorMessage(e));
+        Alert.alert(tr('common.scanFailed'), errorMessage(e));
       }
     });
     router.push(routes.scan);
@@ -294,10 +296,10 @@ export function BillEditor() {
   const save = async (overrideCredit = false) => {
     setError(null);
     setErrorField(undefined);
-    if (Object.keys(built.problems).length) return setError('Some items are incomplete — check the highlighted lines');
-    if (built.lines.length === 0) return setError('Add at least one item');
-    if (!isValidIsoDate(date)) return setError('Enter the date as YYYY-MM-DD');
-    if (spec?.party_required && !party) return setError(`Choose a ${purchaseSide ? 'supplier' : 'customer'}`);
+    if (Object.keys(built.problems).length) return setError(tr('bill.err.incomplete'));
+    if (built.lines.length === 0) return setError(tr('bill.err.noItems'));
+    if (!isValidIsoDate(date)) return setError(tr('bill.err.date'));
+    if (spec?.party_required && !party) return setError(tr(purchaseSide ? 'bill.err.chooseSupplier' : 'bill.err.chooseCustomer'));
     setSaving(true);
     try {
       const doc = params.edit
@@ -307,9 +309,9 @@ export function BillEditor() {
       router.replace(routes.document(doc.id));
     } catch (e) {
       if (e instanceof EngineError && e.field === 'credit_limit') {
-        Alert.alert('Credit limit', e.message, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Save anyway', style: 'destructive', onPress: () => void save(true) },
+        Alert.alert(tr('bill.creditLimit'), e.message, [
+          { text: tr('common.cancel'), style: 'cancel' },
+          { text: tr('bill.saveAnyway'), style: 'destructive', onPress: () => void save(true) },
         ]);
       } else {
         setError(errorMessage(e));
@@ -325,7 +327,8 @@ export function BillEditor() {
   const rates = s.constants?.default_gst_rates_bp ?? [0, 500, 1200, 1800, 2800];
   const modes = s.constants?.payment_modes ?? ['cash', 'upi', 'bank', 'card', 'cheque'];
   const paidNow = input.payments?.reduce((a, p) => a + p.amount, 0) ?? 0;
-  const title = params.edit ? `Edit ${DOC_TYPE_NAMES[docType].toLowerCase()}` : `New ${DOC_TYPE_NAMES[docType].toLowerCase()}`;
+  const typeName = lang === 'en' ? docName(docType).toLowerCase() : docName(docType);
+  const title = tr(params.edit ? 'bill.edit' : 'bill.new', { type: typeName });
 
   return (
     <Screen
@@ -335,7 +338,7 @@ export function BillEditor() {
             <T size="small" tone="muted">{preview?.title ?? spec?.title ?? ''}</T>
             <T size="title">{t ? formatINR(t.grand_total) : '₹0.00'}</T>
           </View>
-          <Button title={params.edit ? 'Save revision' : 'Save'} onPress={() => void save()} loading={saving} disabled={built.lines.length === 0} style={{ minWidth: 140 }} />
+          <Button title={tr(params.edit ? 'bill.saveRevision' : 'bill.save')} onPress={() => void save()} loading={saving} disabled={built.lines.length === 0} style={{ minWidth: 140 }} />
         </Row>
       }
     >
@@ -343,29 +346,29 @@ export function BillEditor() {
       <ErrorBox message={error} />
       {params.edit ? (
         <Card style={{ marginBottom: space.md }}>
-          <T size="small" tone="muted">Saving creates a new revision. The previous version, its stock and accounting entries are reversed and kept in the history.</T>
+          <T size="small" tone="muted">{tr('bill.revisionNote')}</T>
         </Card>
       ) : null}
       {!params.edit && !params.from ? (
         <Chips
           value={docType}
           onChange={(k) => setDocType(k)}
-          options={(purchaseSide ? (['purchase_invoice', 'purchase_order', 'debit_note'] as DocType[]) : (['sales_invoice', 'estimate', 'quotation', 'proforma', 'delivery_challan', 'credit_note'] as DocType[])).map((k) => ({ key: k, label: DOC_TYPE_NAMES[k] }))}
+          options={(purchaseSide ? (['purchase_invoice', 'purchase_order', 'debit_note'] as DocType[]) : (['sales_invoice', 'estimate', 'quotation', 'proforma', 'delivery_challan', 'credit_note'] as DocType[])).map((k) => ({ key: k, label: docName(k) }))}
         />
       ) : null}
 
       <Row>
         <View style={{ flex: 1 }}>
-          <Field label="Date" value={date} onChangeText={setDate} error={isValidIsoDate(date) ? (errorField === 'doc_date' ? error : null) : 'YYYY-MM-DD'} />
+          <Field label={tr('common.date')} value={date} onChangeText={setDate} error={isValidIsoDate(date) ? (errorField === 'doc_date' ? error : null) : 'YYYY-MM-DD'} />
         </View>
         {docType === 'sales_invoice' || docType === 'purchase_invoice' ? (
           <View style={{ flex: 1 }}>
-            <Field label="Due date" value={dueDate} onChangeText={setDueDate} placeholder="optional" error={!dueDate || isValidIsoDate(dueDate) ? null : 'YYYY-MM-DD'} />
+            <Field label={tr('bill.dueDate')} value={dueDate} onChangeText={setDueDate} placeholder={tr('common.optional')} error={!dueDate || isValidIsoDate(dueDate) ? null : 'YYYY-MM-DD'} />
           </View>
         ) : null}
       </Row>
 
-      <SectionTitle>{purchaseSide ? 'Supplier' : 'Customer'}</SectionTitle>
+      <SectionTitle>{tr(purchaseSide ? 'common.supplier' : 'common.customer')}</SectionTitle>
       {party ? (
         <Card onPress={() => setPartyPicker(true)}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -373,23 +376,23 @@ export function BillEditor() {
               <T weight="700">{party.name}</T>
               {party.detail || party.phone ? <T size="small" tone="muted">{party.detail ?? party.phone}</T> : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Remove customer" onPress={() => setParty(null)} hitSlop={12}>
-              <T tone="primary" weight="600">Change</T>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('common.change')} onPress={() => setParty(null)} hitSlop={12}>
+              <T tone="primary" weight="600">{tr('common.change')}</T>
             </Pressable>
           </Row>
         </Card>
       ) : (
         <View>
-          <Button title={`Choose ${purchaseSide ? 'supplier' : 'customer'}…`} variant="secondary" onPress={() => setPartyPicker(true)} />
+          <Button title={tr(purchaseSide ? 'bill.chooseSupplier' : 'bill.chooseCustomer')} variant="secondary" onPress={() => setPartyPicker(true)} />
           {!spec?.party_required ? (
             <View style={{ marginTop: space.md }}>
-              <T size="small" tone="muted" style={{ marginBottom: space.sm }}>Or bill a walk-in customer:</T>
+              <T size="small" tone="muted" style={{ marginBottom: space.sm }}>{tr('bill.walkIn')}</T>
               <Row>
                 <View style={{ flex: 1 }}>
-                  <Field label="Name" value={walkIn.name} onChangeText={(v) => setWalkIn((w) => ({ ...w, name: v }))} placeholder="Walk-in customer" />
+                  <Field label={tr('common.name')} value={walkIn.name} onChangeText={(v) => setWalkIn((w) => ({ ...w, name: v }))} placeholder={tr('bill.walkInPlaceholder')} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field label="Phone" value={walkIn.phone} onChangeText={(v) => setWalkIn((w) => ({ ...w, phone: v }))} keyboardType="phone-pad" />
+                  <Field label={tr('common.phone')} value={walkIn.phone} onChangeText={(v) => setWalkIn((w) => ({ ...w, phone: v }))} keyboardType="phone-pad" />
                 </View>
               </Row>
             </View>
@@ -397,15 +400,15 @@ export function BillEditor() {
         </View>
       )}
       {purchaseSide && docType === 'purchase_invoice' ? (
-        <Field label="Supplier's bill number" value={supplierNo} onChangeText={setSupplierNo} />
+        <Field label={tr('bill.supplierBillNo')} value={supplierNo} onChangeText={setSupplierNo} />
       ) : null}
 
-      <SectionTitle>Items</SectionTitle>
+      <SectionTitle>{tr('common.items')}</SectionTitle>
       <Row gap={space.sm}>
-        <Button title="Add item" onPress={() => setProductPicker(true)} style={{ flex: 1 }} />
-        <Button title="Scan" variant="secondary" onPress={scan} />
+        <Button title={tr('bill.addItem')} onPress={() => setProductPicker(true)} style={{ flex: 1 }} />
+        <Button title={tr('common.scan')} variant="secondary" onPress={scan} />
         <Button
-          title="Custom"
+          title={tr('bill.custom')}
           variant="ghost"
           onPress={() =>
             setLines((ls) => [
@@ -427,34 +430,34 @@ export function BillEditor() {
                 {l.product_id ? (
                   <T weight="700">{l.description}</T>
                 ) : (
-                  <Field label="Item name" value={l.description} onChangeText={(v) => update(l.key, { description: v })} />
+                  <Field label={tr('bill.itemName')} value={l.description} onChangeText={(v) => update(l.key, { description: v })} />
                 )}
                 <T size="small" tone="muted">
-                  {[l.hsn_sac ? `HSN ${l.hsn_sac}` : null, l.stock !== null ? `In stock ${formatQty(l.stock)} ${l.unit}` : null].filter(Boolean).join(' · ')}
+                  {[l.hsn_sac ? `HSN ${l.hsn_sac}` : null, l.stock !== null ? tr('bill.inStock', { qty: `${formatQty(l.stock)} ${l.unit}` }) : null].filter(Boolean).join(' · ')}
                 </T>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${l.description || 'item'}`} onPress={() => remove(l.key)} hitSlop={12}>
-                <T tone="danger" weight="600">Remove</T>
+                <T tone="danger" weight="600">{tr('common.remove')}</T>
               </Pressable>
             </Row>
             <Row style={{ marginTop: space.sm }} gap={space.sm}>
               <Button title="−" variant="secondary" onPress={() => step(l, -1)} style={{ width: 48, paddingHorizontal: 0 }} accessibilityHint="Decrease quantity" />
               <View style={{ flex: 1 }}>
-                <Field label={`Qty (${l.unit})`} value={l.qty} onChangeText={(v) => update(l.key, { qty: v })} keyboardType="decimal-pad" />
+                <Field label={tr('bill.qty', { unit: l.unit })} value={l.qty} onChangeText={(v) => update(l.key, { qty: v })} keyboardType="decimal-pad" />
               </View>
               <Button title="+" variant="secondary" onPress={() => step(l, 1)} style={{ width: 48, paddingHorizontal: 0 }} accessibilityHint="Increase quantity" />
             </Row>
             <Row gap={space.sm}>
               <View style={{ flex: 1.3 }}>
-                <Field label={`Rate ₹ ${(l.inclusive ?? inclusive) ? '(incl. GST)' : '(excl. GST)'}`} value={l.price} onChangeText={(v) => update(l.key, { price: v })} keyboardType="decimal-pad" />
+                <Field label={tr((l.inclusive ?? inclusive) ? 'bill.rateIncl' : 'bill.rateExcl')} value={l.price} onChangeText={(v) => update(l.key, { price: v })} keyboardType="decimal-pad" />
               </View>
               <View style={{ flex: 1 }}>
-                <Field label="Discount %" value={l.discount} onChangeText={(v) => update(l.key, { discount: v })} keyboardType="decimal-pad" placeholder="0" />
+                <Field label={tr('bill.discountPct')} value={l.discount} onChangeText={(v) => update(l.key, { discount: v })} keyboardType="decimal-pad" placeholder="0" />
               </View>
             </Row>
             {business.gst_scheme === 'regular' ? (
               <SelectField
-                label="GST rate"
+                label={tr('bill.gstRate')}
                 value={String(l.gst_rate_bp)}
                 options={rates.map((r) => ({ key: String(r), label: formatRate(r) }))}
                 onChange={(k) => update(l.key, { gst_rate_bp: Number(k) })}
@@ -464,19 +467,19 @@ export function BillEditor() {
             {purchaseSide ? (
               <Row gap={space.sm}>
                 <View style={{ flex: 1 }}>
-                  <Field label="Batch" value={l.batch_no} onChangeText={(v) => update(l.key, { batch_no: v })} placeholder="optional" />
+                  <Field label={tr('bill.batch')} value={l.batch_no} onChangeText={(v) => update(l.key, { batch_no: v })} placeholder={tr('common.optional')} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field label="Expiry" value={l.expiry_date} onChangeText={(v) => update(l.key, { expiry_date: v })} placeholder="YYYY-MM-DD" />
+                  <Field label={tr('bill.expiry')} value={l.expiry_date} onChangeText={(v) => update(l.key, { expiry_date: v })} placeholder="YYYY-MM-DD" />
                 </View>
               </Row>
             ) : null}
             {built.problems[l.key] ? <T tone="danger" size="small">{built.problems[l.key]}</T> : null}
-            {short ? <Badge label={`Only ${formatQty(l.stock!)} ${l.unit} in stock`} tone="warning" /> : null}
+            {short ? <Badge label={tr('bill.onlyInStock', { qty: `${formatQty(l.stock!)} ${l.unit}` })} tone="warning" /> : null}
             {lt ? (
               <Row style={{ justifyContent: 'space-between', marginTop: space.xs }}>
                 <T size="small" tone="muted">
-                  Taxable {formatINR(lt.taxable)}{lt.cgst + lt.sgst + lt.igst ? ` · GST ${formatINR(lt.cgst + lt.sgst + lt.igst)}` : ''}
+                  {tr('bill.lineTaxable', { amount: formatINR(lt.taxable) })}{lt.cgst + lt.sgst + lt.igst ? ` · GST ${formatINR(lt.cgst + lt.sgst + lt.igst)}` : ''}
                 </T>
                 <T weight="700">{formatINR(lt.total)}</T>
               </Row>
@@ -487,20 +490,20 @@ export function BillEditor() {
 
       {business.gst_scheme === 'regular' ? (
         <View style={{ marginTop: space.md }}>
-          <Toggle label="Rates include GST" value={inclusive} onChange={setInclusive} hint="Applies to lines without their own setting" />
+          <Toggle label={tr('bill.ratesIncludeGst')} value={inclusive} onChange={setInclusive} hint={tr('bill.ratesIncludeGstHint')} />
         </View>
       ) : null}
 
-      <SectionTitle action="Add charge" onAction={() => setCharges((x) => [...x, { key: newKey(), label: 'Delivery', amount: '', rate: 0 }])}>Other charges</SectionTitle>
+      <SectionTitle action={tr('bill.addCharge')} onAction={() => setCharges((x) => [...x, { key: newKey(), label: tr('bill.delivery'), amount: '', rate: 0 }])}>{tr('bill.otherCharges')}</SectionTitle>
       {charges.map((ch) => (
         <Row key={ch.key} gap={space.sm}>
           <View style={{ flex: 1.4 }}>
-            <Field label="Charge" value={ch.label} onChangeText={(v) => setCharges((x) => x.map((y) => (y.key === ch.key ? { ...y, label: v } : y)))} />
+            <Field label={tr('bill.charge')} value={ch.label} onChangeText={(v) => setCharges((x) => x.map((y) => (y.key === ch.key ? { ...y, label: v } : y)))} />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Amount ₹" value={ch.amount} keyboardType="decimal-pad" onChangeText={(v) => setCharges((x) => x.map((y) => (y.key === ch.key ? { ...y, amount: v } : y)))} />
+            <Field label={tr('bill.amount')} value={ch.amount} keyboardType="decimal-pad" onChangeText={(v) => setCharges((x) => x.map((y) => (y.key === ch.key ? { ...y, amount: v } : y)))} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Remove charge" onPress={() => setCharges((x) => x.filter((y) => y.key !== ch.key))} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('common.remove')} onPress={() => setCharges((x) => x.filter((y) => y.key !== ch.key))} hitSlop={12}>
             <T tone="danger">✕</T>
           </Pressable>
         </Row>
@@ -508,10 +511,10 @@ export function BillEditor() {
 
       {t ? (
         <Card style={{ marginTop: space.lg }}>
-          <KV k="Subtotal" v={formatINR(t.gross_total)} />
-          {t.discount_total ? <KV k="Discount" v={`−${formatINR(t.discount_total)}`} /> : null}
-          {t.charges_total ? <KV k="Charges" v={formatINR(t.charges_total)} /> : null}
-          <KV k="Taxable value" v={formatINR(t.taxable_total)} />
+          <KV k={tr('money.subtotal')} v={formatINR(t.gross_total)} />
+          {t.discount_total ? <KV k={tr('money.discount')} v={`−${formatINR(t.discount_total)}`} /> : null}
+          {t.charges_total ? <KV k={tr('money.charges')} v={formatINR(t.charges_total)} /> : null}
+          <KV k={tr('money.taxable')} v={formatINR(t.taxable_total)} />
           {preview?.charge_tax ? (
             preview.interstate ? (
               <KV k="IGST" v={formatINR(t.igst_total)} />
@@ -522,12 +525,12 @@ export function BillEditor() {
               </>
             )
           ) : null}
-          {t.cess_total ? <KV k="Cess" v={formatINR(t.cess_total)} /> : null}
-          {t.round_off ? <KV k="Round off" v={formatINR(t.round_off)} /> : null}
-          <KV k="Total" v={formatINR(t.grand_total)} strong />
+          {t.cess_total ? <KV k={tr('money.cess')} v={formatINR(t.cess_total)} /> : null}
+          {t.round_off ? <KV k={tr('money.roundOff')} v={formatINR(t.round_off)} /> : null}
+          <KV k={tr('money.total')} v={formatINR(t.grand_total)} strong />
           <T size="caption" tone="muted" style={{ marginTop: space.xs }}>{preview?.amount_in_words}</T>
-          {preview && !preview.charge_tax ? <Badge label={`${preview.title} — no GST charged`} /> : null}
-          {preview?.charge_tax ? <T size="caption" tone="muted">{preview.interstate ? 'Inter-state supply (IGST)' : 'Intra-state supply (CGST + SGST)'}{preview.place_of_supply ? ` · place of supply ${preview.place_of_supply}` : ''}</T> : null}
+          {preview && !preview.charge_tax ? <Badge label={tr('bill.noGst', { title: preview.title })} /> : null}
+          {preview?.charge_tax ? <T size="caption" tone="muted">{tr(preview.interstate ? 'bill.interstate' : 'bill.intrastate')}{preview.place_of_supply ? ` · ${tr('bill.placeOfSupply', { code: preview.place_of_supply })}` : ''}</T> : null}
         </Card>
       ) : null}
       <ErrorBox message={previewError} />
@@ -535,37 +538,37 @@ export function BillEditor() {
       {spec?.payment_direction && !params.edit ? (
         <>
           <SectionTitle
-            action="Add payment"
+            action={tr('bill.addPayment')}
             onAction={() => setSplits((x) => [...x, { key: newKey(), mode: 'cash', amount: x.length === 0 && t ? paiseToInput(t.grand_total) : '', reference: '' }])}
           >
-            {spec.payment_direction === 'in' ? 'Payment received now' : 'Payment made now'}
+            {tr(spec.payment_direction === 'in' ? 'bill.paymentReceivedNow' : 'bill.paymentMadeNow')}
           </SectionTitle>
-          {splits.length === 0 ? <T size="small" tone="muted">No payment yet — the bill stays unpaid (credit). You can record payments later.</T> : null}
+          {splits.length === 0 ? <T size="small" tone="muted">{tr('bill.noPaymentYet')}</T> : null}
           {splits.map((p) => (
             <Card key={p.key} style={{ marginBottom: space.sm }}>
               <Chips value={p.mode} options={modes.map((m) => ({ key: m, label: m.toUpperCase() }))} onChange={(m) => setSplits((x) => x.map((y) => (y.key === p.key ? { ...y, mode: m } : y)))} />
               <Row gap={space.sm}>
                 <View style={{ flex: 1 }}>
-                  <Field label="Amount ₹" value={p.amount} keyboardType="decimal-pad" onChangeText={(v) => setSplits((x) => x.map((y) => (y.key === p.key ? { ...y, amount: v } : y)))} />
+                  <Field label={tr('bill.amount')} value={p.amount} keyboardType="decimal-pad" onChangeText={(v) => setSplits((x) => x.map((y) => (y.key === p.key ? { ...y, amount: v } : y)))} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field label={p.mode === 'upi' ? 'UPI ref (UTR)' : p.mode === 'cheque' ? 'Cheque no.' : 'Reference'} value={p.reference} onChangeText={(v) => setSplits((x) => x.map((y) => (y.key === p.key ? { ...y, reference: v } : y)))} />
+                  <Field label={tr(p.mode === 'upi' ? 'bill.upiRef' : p.mode === 'cheque' ? 'bill.chequeNo' : 'bill.reference')} value={p.reference} onChangeText={(v) => setSplits((x) => x.map((y) => (y.key === p.key ? { ...y, reference: v } : y)))} />
                 </View>
               </Row>
-              {p.mode === 'upi' ? <T size="caption" tone="muted">Check the money has arrived in your UPI/bank app before saving — the app does not verify UPI payments.</T> : null}
+              {p.mode === 'upi' ? <T size="caption" tone="muted">{tr('bill.upiWarning')}</T> : null}
               <Pressable accessibilityRole="button" onPress={() => setSplits((x) => x.filter((y) => y.key !== p.key))}>
-                <T tone="danger" size="small">Remove payment</T>
+                <T tone="danger" size="small">{tr('bill.removePayment')}</T>
               </Pressable>
             </Card>
           ))}
           {t && paidNow > 0 ? (
-            <KV k={paidNow >= t.grand_total ? 'Fully paid' : 'Balance on credit'} v={paidNow >= t.grand_total ? formatINR(paidNow) : formatINR(t.grand_total - paidNow)} tone={paidNow > t.grand_total ? 'danger' : undefined} />
+            <KV k={tr(paidNow >= t.grand_total ? 'bill.fullyPaid' : 'bill.balanceOnCredit')} v={paidNow >= t.grand_total ? formatINR(paidNow) : formatINR(t.grand_total - paidNow)} tone={paidNow > t.grand_total ? 'danger' : undefined} />
           ) : null}
         </>
       ) : null}
 
-      <SectionTitle>Notes</SectionTitle>
-      <Field label="Notes printed on the document" value={notes} onChangeText={setNotes} multiline />
+      <SectionTitle>{tr('common.notes')}</SectionTitle>
+      <Field label={tr('bill.notesLabel')} value={notes} onChangeText={setNotes} multiline />
 
       <PartyPicker
         visible={partyPicker}

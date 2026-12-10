@@ -3,22 +3,25 @@ import { router, Tabs } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '../../i18n/context';
+import type { UiKey } from '../../i18n/ui';
 import { routes } from '../../navigation/routes';
 import { useTheme } from '../../theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Home', icon: 'home-outline' },
-  { name: 'billing', title: 'Billing', icon: 'receipt-outline' },
-  { name: 'products', title: 'Products', icon: 'cube-outline' },
-  { name: 'reports', title: 'Reports', icon: 'bar-chart-outline' },
-  { name: 'settings', title: 'Settings', icon: 'settings-outline' },
+const TABS: { name: string; title: UiKey; icon: IconName }[] = [
+  { name: 'index', title: 'tab.home', icon: 'home-outline' },
+  { name: 'billing', title: 'tab.billing', icon: 'receipt-outline' },
+  { name: 'products', title: 'tab.products', icon: 'cube-outline' },
+  { name: 'reports', title: 'tab.reports', icon: 'bar-chart-outline' },
+  { name: 'settings', title: 'tab.settings', icon: 'settings-outline' },
 ];
 
 export default function TabsLayout() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const { tr } = useT();
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -38,13 +41,13 @@ export default function TabsLayout() {
           <Tabs.Screen
             key={t.name}
             name={t.name}
-            options={{ title: t.title, tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={String(color)} size={size} /> }}
+            options={{ title: tr(t.title), tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={String(color)} size={size} /> }}
           />
         ))}
       </Tabs>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Create bill"
+        accessibilityLabel={tr('fab.createBill')}
         onPress={() => router.push(routes.newBill('sales_invoice'))}
         style={({ pressed }) => ({
           position: 'absolute',
@@ -66,7 +69,7 @@ export default function TabsLayout() {
         })}
       >
         <Ionicons name="add" size={24} color="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16 }}>Create bill</Text>
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16 }}>{tr('fab.createBill')}</Text>
       </Pressable>
     </View>
   );

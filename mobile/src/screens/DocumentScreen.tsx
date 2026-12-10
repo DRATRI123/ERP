@@ -5,7 +5,8 @@ import { Alert, View } from 'react-native';
 import { ConfirmDialog } from '../components/pickers';
 import { Badge, Button, Card, Divider, ErrorBox, KV, ListItem, Loading, Row, Screen, SectionTitle, T } from '../components/ui';
 import { errorMessage, useEngineQuery } from '../hooks/useEngine';
-import { DOC_TYPE_NAMES } from '../i18n/invoice';
+import { useT } from '../i18n/context';
+import type { UiKey } from '../i18n/ui';
 import type { DocType } from '../models/types';
 import { routes } from '../navigation/routes';
 import { api } from '../services/engine';
@@ -18,22 +19,23 @@ import { formatDate } from '../utilities/dates';
 import { formatINR, formatQty, formatRate } from '../utilities/money';
 import { statusBadge } from './BillingScreen';
 
-const CONVERSIONS: Partial<Record<DocType, { to: DocType; label: string }[]>> = {
-  estimate: [{ to: 'sales_invoice', label: 'Convert to invoice' }],
-  quotation: [{ to: 'sales_invoice', label: 'Convert to invoice' }],
-  proforma: [{ to: 'sales_invoice', label: 'Convert to invoice' }],
-  delivery_challan: [{ to: 'sales_invoice', label: 'Convert to invoice' }],
+const CONVERSIONS: Partial<Record<DocType, { to: DocType; label: UiKey }[]>> = {
+  estimate: [{ to: 'sales_invoice', label: 'doc.toInvoice' }],
+  quotation: [{ to: 'sales_invoice', label: 'doc.toInvoice' }],
+  proforma: [{ to: 'sales_invoice', label: 'doc.toInvoice' }],
+  delivery_challan: [{ to: 'sales_invoice', label: 'doc.toInvoice' }],
   sales_invoice: [
-    { to: 'credit_note', label: 'Sales return / credit note' },
-    { to: 'delivery_challan', label: 'Make delivery challan' },
+    { to: 'credit_note', label: 'doc.toCreditNote' },
+    { to: 'delivery_challan', label: 'doc.toChallan' },
   ],
-  purchase_invoice: [{ to: 'debit_note', label: 'Purchase return / debit note' }],
-  purchase_order: [{ to: 'purchase_invoice', label: 'Goods received: make purchase bill' }],
+  purchase_invoice: [{ to: 'debit_note', label: 'doc.toDebitNote' }],
+  purchase_order: [{ to: 'purchase_invoice', label: 'doc.toPurchaseBill' }],
 };
 
 export function DocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useSession();
+  const { tr, docName } = useT();
   const { data: doc, error } = useEngineQuery(() => api.documents.get(s.biz, id), [id]);
   const payments = useEngineQuery(() => api.payments.list(s.biz, { document_id: id, limit: 100 }), [id]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -80,61 +82,61 @@ export function DocumentScreen() {
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <T size="small" tone="muted">{DOC_TYPE_NAMES[doc.doc_type]} · {formatDate(doc.doc_date)}{doc.revision > 1 ? ` · revision ${doc.revision}` : ''}</T>
+            <T size="small" tone="muted">{docName(doc.doc_type)} · {formatDate(doc.doc_date)}{doc.revision > 1 ? ` · ${tr('doc.revision', { n: doc.revision })}` : ''}</T>
             <T size="title">{doc.party_name}</T>
             {doc.party_phone ? <T tone="muted">{doc.party_phone}</T> : null}
             {doc.party_gstin ? <T tone="muted">GSTIN {doc.party_gstin}</T> : null}
           </View>
-          {statusBadge(doc)}
+          {statusBadge(doc, tr)}
         </Row>
         <Divider />
         <T size="display">{formatINR(doc.grand_total)}</T>
         {doc.payment_status !== 'n/a' && live ? (
           <Row style={{ marginTop: space.xs }}>
-            <T tone="success">Paid {formatINR(doc.amount_paid)}</T>
-            {doc.balance_due > 0 ? <T tone="danger">Due {formatINR(doc.balance_due)}</T> : null}
+            <T tone="success">{tr('money.paidAmount', { amount: formatINR(doc.amount_paid) })}</T>
+            {doc.balance_due > 0 ? <T tone="danger">{tr('money.dueAmount', { amount: formatINR(doc.balance_due) })}</T> : null}
           </Row>
         ) : null}
-        {doc.due_date && doc.balance_due > 0 ? <T size="small" tone="muted">Due by {formatDate(doc.due_date)}</T> : null}
-        {doc.status === 'cancelled' ? <T tone="danger" style={{ marginTop: space.sm }}>Cancelled {formatDate(doc.cancelled_at)} — {doc.cancel_reason}</T> : null}
+        {doc.due_date && doc.balance_due > 0 ? <T size="small" tone="muted">{tr('money.dueBy', { date: formatDate(doc.due_date) })}</T> : null}
+        {doc.status === 'cancelled' ? <T tone="danger" style={{ marginTop: space.sm }}>{tr('doc.cancelledOn', { date: formatDate(doc.cancelled_at), reason: doc.cancel_reason ?? '' })}</T> : null}
       </Card>
 
       <View style={{ gap: space.sm, marginTop: space.lg }}>
         <Row gap={space.sm}>
-          <Button title="Share PDF" style={{ flex: 1 }} loading={busy === 'share'} onPress={() => void run('share', () => shareDocument(doc, business))} />
-          <Button title="Print" variant="secondary" style={{ flex: 1 }} loading={busy === 'print'} onPress={() => void run('print', () => printDocument(doc, business))} />
+          <Button title={tr('doc.sharePdf')} style={{ flex: 1 }} loading={busy === 'share'} onPress={() => void run('share', () => shareDocument(doc, business))} />
+          <Button title={tr('doc.print')} variant="secondary" style={{ flex: 1 }} loading={busy === 'print'} onPress={() => void run('print', () => printDocument(doc, business))} />
         </Row>
         {printer ? (
           <Button
-            title={`Print receipt on ${printer.name}`}
+            title={tr('doc.printOn', { name: printer.name })}
             variant="secondary"
             loading={busy === 'bt'}
             onPress={() => void run('bt', async () => printReceipt(doc, business, printer, (await loadInvoicePrefs(business.id)).footer))}
           />
         ) : null}
-        <Button title="Message on WhatsApp" variant="secondary" onPress={() => void run('wa', () => whatsappSummary(doc, business))} />
+        <Button title={tr('doc.whatsapp')} variant="secondary" onPress={() => void run('wa', () => whatsappSummary(doc, business))} />
         {live && spec?.payment_direction && doc.balance_due > 0 ? (
           <Button
-            title={spec.payment_direction === 'in' ? 'Record payment received' : 'Record payment made'}
+            title={tr(spec.payment_direction === 'in' ? 'doc.recordReceived' : 'doc.recordMade')}
             variant="secondary"
             onPress={() => router.push(routes.payment({ party: doc.party_id ?? undefined, direction: spec.payment_direction!, document: doc.id }))}
           />
         ) : null}
         {live
           ? (CONVERSIONS[doc.doc_type] ?? []).map((cv) => (
-              <Button key={cv.to} title={cv.label} variant="ghost" onPress={() => router.push(routes.newBill(cv.to, { from: doc.id }))} />
+              <Button key={cv.to} title={tr(cv.label)} variant="ghost" onPress={() => router.push(routes.newBill(cv.to, { from: doc.id }))} />
             ))
           : null}
       </View>
 
       {doc.converted_to?.length ? (
         <>
-          <SectionTitle>Made from this {DOC_TYPE_NAMES[doc.doc_type].toLowerCase()}</SectionTitle>
+          <SectionTitle>{tr('doc.madeFrom')}</SectionTitle>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             {doc.converted_to.map((d) => (
               <ListItem
                 key={d.id}
-                title={`${DOC_TYPE_NAMES[d.doc_type] ?? d.doc_type} ${d.number}`}
+                title={`${docName(d.doc_type)} ${d.number}`}
                 subtitle={formatDate(d.doc_date)}
                 right={formatINR(d.grand_total)}
                 onPress={() => router.push(routes.document(d.id))}
@@ -144,7 +146,7 @@ export function DocumentScreen() {
         </>
       ) : null}
 
-      <SectionTitle>Items</SectionTitle>
+      <SectionTitle>{tr('common.items')}</SectionTitle>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
         {items.map((l) => (
           <ListItem
@@ -155,14 +157,14 @@ export function DocumentScreen() {
           />
         ))}
         {charges.map((l) => (
-          <ListItem key={l.id} title={l.description} subtitle="Charge" right={formatINR(l.total)} />
+          <ListItem key={l.id} title={l.description} subtitle={tr('doc.charge')} right={formatINR(l.total)} />
         ))}
       </Card>
 
       <Card style={{ marginTop: space.md }}>
-        <KV k="Subtotal" v={formatINR(doc.gross_total)} />
-        {doc.discount_total ? <KV k="Discount" v={`−${formatINR(doc.discount_total)}`} /> : null}
-        <KV k="Taxable value" v={formatINR(doc.taxable_total)} />
+        <KV k={tr('money.subtotal')} v={formatINR(doc.gross_total)} />
+        {doc.discount_total ? <KV k={tr('money.discount')} v={`−${formatINR(doc.discount_total)}`} /> : null}
+        <KV k={tr('money.taxable')} v={formatINR(doc.taxable_total)} />
         {doc.tax_mode === 'gst' ? (
           doc.interstate ? (
             <KV k="IGST" v={formatINR(doc.igst_total)} />
@@ -173,16 +175,16 @@ export function DocumentScreen() {
             </>
           )
         ) : null}
-        {doc.cess_total ? <KV k="Cess" v={formatINR(doc.cess_total)} /> : null}
-        {doc.round_off ? <KV k="Round off" v={formatINR(doc.round_off)} /> : null}
-        <KV k="Total" v={formatINR(doc.grand_total)} strong />
+        {doc.cess_total ? <KV k={tr('money.cess')} v={formatINR(doc.cess_total)} /> : null}
+        {doc.round_off ? <KV k={tr('money.roundOff')} v={formatINR(doc.round_off)} /> : null}
+        <KV k={tr('money.total')} v={formatINR(doc.grand_total)} strong />
         <T size="caption" tone="muted">{doc.amount_in_words}</T>
-        {doc.place_of_supply ? <T size="caption" tone="muted">Place of supply: {doc.place_of_supply_name} ({doc.place_of_supply})</T> : null}
+        {doc.place_of_supply ? <T size="caption" tone="muted">{tr('doc.placeOfSupply', { name: doc.place_of_supply_name ?? '', code: doc.place_of_supply })}</T> : null}
       </Card>
 
       {payments.data && payments.data.length ? (
         <>
-          <SectionTitle>Payments</SectionTitle>
+          <SectionTitle>{tr('common.payments')}</SectionTitle>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             {payments.data.map((p) => {
               const alloc = p.allocations.find((a) => a.document_id === doc.id);
@@ -190,15 +192,15 @@ export function DocumentScreen() {
                 <ListItem
                   key={p.id}
                   title={`${p.mode.toUpperCase()}${p.reference ? ` · ${p.reference}` : ''}`}
-                  subtitle={`${formatDate(p.date)}${p.status === 'void' ? ' · void' : ''}${alloc?.released ? ' · released' : ''}`}
+                  subtitle={`${formatDate(p.date)}${p.status === 'void' ? ` · ${tr('doc.void')}` : ''}${alloc?.released ? ` · ${tr('doc.released')}` : ''}`}
                   right={formatINR(alloc?.amount ?? p.amount)}
                   tone={p.status === 'void' ? 'muted' : 'success'}
                   onPress={() =>
                     p.status === 'active'
-                      ? Alert.alert('Payment', `${formatINR(p.amount)} on ${formatDate(p.date)}`, [
-                          { text: 'Close' },
+                      ? Alert.alert(tr('doc.payment'), `${formatINR(p.amount)} · ${formatDate(p.date)}`, [
+                          { text: tr('doc.close') },
                           {
-                            text: 'Void payment',
+                            text: tr('doc.voidPayment'),
                             style: 'destructive',
                             onPress: () => void run('void', async () => { await api.payments.void(s.biz, p.id, 'Voided from invoice'); s.touch(); }),
                           },
@@ -214,26 +216,26 @@ export function DocumentScreen() {
 
       {doc.notes ? (
         <>
-          <SectionTitle>Notes</SectionTitle>
+          <SectionTitle>{tr('common.notes')}</SectionTitle>
           <T>{doc.notes}</T>
         </>
       ) : null}
 
       {live ? (
         <View style={{ marginTop: space.xl, gap: space.sm }}>
-          <Button title="Edit (new revision)" variant="ghost" onPress={() => router.push(routes.newBill(doc.doc_type, { edit: doc.id }))} />
-          <Button title="Cancel document…" variant="ghost" onPress={() => setCancelOpen(true)} />
-          <T size="caption" tone="muted" align="center">Documents are never deleted. Cancelling reverses stock and accounts and keeps the record.</T>
+          <Button title={tr('doc.edit')} variant="ghost" onPress={() => router.push(routes.newBill(doc.doc_type, { edit: doc.id }))} />
+          <Button title={tr('doc.cancelDoc')} variant="ghost" onPress={() => setCancelOpen(true)} />
+          <T size="caption" tone="muted" align="center">{tr('doc.neverDeleted')}</T>
         </View>
       ) : null}
-      <Badge label={`Created ${formatDate(doc.created_at)}`} />
+      <Badge label={tr('doc.created', { date: formatDate(doc.created_at) })} />
 
       <ConfirmDialog
         visible={cancelOpen}
         busy={busy === 'cancel'}
-        title={`Cancel ${doc.number}?`}
-        message="Stock and accounting entries are reversed. Payments linked to it become unallocated credit for the party. The document stays in your records marked cancelled."
-        confirmLabel="Cancel document"
+        title={tr('doc.cancelTitle', { number: doc.number })}
+        message={tr('doc.cancelMessage')}
+        confirmLabel={tr('doc.cancelConfirm')}
         destructive
         withReason
         onCancel={() => setCancelOpen(false)}

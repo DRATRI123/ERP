@@ -42,11 +42,12 @@ What is built and tested, and what is not. Nothing below is marked done if it is
 | Direct Bluetooth ESC/POS thermal printing (58/80 mm, paired printers only): English text in the printer font, Gujarati/Hindi lines drawn by the phone and sent as raster images, UPI QR, cutter, test page | Built; receipt layout unit-tested and the Kotlin compiles in CI. **Not yet tried on a physical printer** — run the test page on yours first. |
 | Barcode scanning with the camera; keyboard-mode Bluetooth/USB scanners | Done |
 | CSV import (products, customers, suppliers) with column mapping, duplicate/invalid detection and preview | Done, tested |
+| App screens in English, Hindi or Gujarati (Settings → App language): tabs, home, billing list, bill editor, bill view, products list, lock screen, settings | Done for those screens; a test checks all three languages are present with matching placeholders and that those screens have no hard-coded English labels. Translations need a native speaker's review. |
 | Automatic encrypted backups (daily/weekly, when the app is next opened; passphrase in the Android Keystore; newest 7 kept; copy to a user-picked folder such as Google Drive or SD card) | Done; scheduling, pruning, passphrase handling and folder errors unit-tested. Does not run while the app is closed. |
 | PIN lock (Argon2, lockout), fingerprint/face unlock, auto-lock after 60 s in background | Done |
 | Encrypted backups with passphrase, verification, preview, typed confirmation, previous data kept on restore; key-loss recovery | Done, tested |
 | Light/dark theme, 48 dp touch targets, screen-reader labels | Done |
-| Not done | Bluetooth Low Energy-only printers (classic Bluetooth serial printers are supported); reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); iOS build; e-invoicing/e-way bill (needs government APIs); translated app screens (printed documents are translated). |
+| Not done | Bluetooth Low Energy-only printers (classic Bluetooth serial printers are supported); reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); iOS build; e-invoicing/e-way bill (needs government APIs); Hindi/Gujarati for the setup and admin screens (business profile, product and party forms, payments, expenses, reports, backup, import, security, printer, invoice design) and for messages coming from the engine — these are still English. |
 
 The APK and AAB are produced by the `mobile` GitHub Actions workflow (this development
 environment has no Android SDK). See [deployment.md](deployment.md).
