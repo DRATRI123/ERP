@@ -1,0 +1,39 @@
+[package]
+name = "billing-core"
+version = "0.1.0"
+edition = "2021"
+description = "Offline-first billing, GST, inventory and accounting engine for the mobile app"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+name = "billing_core"
+# rlib for tests and tools, cdylib for the Android .so loaded through JNI
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+# JNI entry points used by the Android native module (mobile/modules/billing-core)
+jni = ["dep:jni"]
+
+[dependencies]
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v7", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+thiserror = "2"
+argon2 = "0.5"
+rand = "0.8"
+jni = { version = "0.21", optional = true, default-features = false }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true
