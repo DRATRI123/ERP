@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 
 import { databasePath, loadOrCreateKey } from '../database/keystore';
 import type { Business, Constants } from '../models/types';
+import { runAutoBackupIfDue } from '../services/autoBackup';
 import { api, engineAvailable, EngineError } from '../services/engine';
 
 type Phase =
@@ -99,6 +100,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, [pinSet]);
+
+  // Automatic backup when one is due: once unlocked, and each time the app comes back.
+  const ready = phase.name === 'ready' && !locked;
+  useEffect(() => {
+    if (!ready) return;
+    void runAutoBackupIfDue();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void runAutoBackupIfDue();
+    });
+    return () => sub.remove();
+  }, [ready]);
 
   const business = useMemo(() => businesses.find((b) => b.id === currentId) ?? null, [businesses, currentId]);
 

@@ -15,6 +15,27 @@ Settings → Backup & restore → enter a passphrase twice → **Create encrypte
   **Save to a folder…** (SD card, USB, Downloads).
 - Backup files are named `billing-backup-YYYYMMDD-HHMMSS.bcbk`.
 
+## Automatic backup
+
+Settings → Backup & restore → **Automatic backup**: choose daily or weekly, enter a passphrase
+twice, optionally **Choose folder…**, then **Turn on automatic backup**. A first backup is made
+straight away.
+
+- A backup is made when one is due **the next time the app is open**. Android apps like this
+  one do not run while closed, so if the app is not opened for a week, no backup is made that
+  week. The Backup screen shows when the last automatic backup ran.
+- The passphrase is kept in the phone's secure keystore (Android Keystore through SecureStore),
+  not in the database or any file, so backups can run without asking. Write it down anyway:
+  restoring on another phone needs it. Turning automatic backup off forgets it.
+- The newest 7 automatic backups (`auto-backup-YYYYMMDD-HHMMSS.bcbk`) are kept in the app's
+  storage; older ones are deleted. These do not help if the phone is lost.
+- **Choose folder…** opens Android's folder picker. Pick a folder on an SD card, or in Google
+  Drive / OneDrive / Dropbox if their app is installed: each new backup is copied there.
+  Files in that folder are never deleted by the app, so clear out old ones yourself now and
+  then. If copying fails (folder removed, permission withdrawn), the Backup screen says so;
+  choose the folder again.
+- **Back up now** makes one immediately.
+
 ## Restore
 
 Settings → Backup & restore → **Choose backup file…** → passphrase → **Check backup**.
