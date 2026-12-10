@@ -46,6 +46,7 @@ export function SettingsScreen() {
       <SectionTitle>Billing</SectionTitle>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
         <ListItem title="Invoice design & printing" subtitle="Template, paper size, language, colours, signature" onPress={() => router.push(routes.invoiceSettings)} />
+        <ListItem title="Bluetooth printer" subtitle="58/80 mm thermal receipt printer" onPress={() => router.push(routes.printer)} />
         <ListItem title="Customers" onPress={() => router.push(routes.parties('customer'))} />
         <ListItem title="Suppliers" onPress={() => router.push(routes.parties('supplier'))} />
         <ListItem title="Expenses" onPress={() => router.push(routes.expenses)} />

@@ -96,7 +96,8 @@ mobile/
                      Party, Payment(s), Expenses, Reports, Report, Settings, InvoiceSettings,
                      Security, Backup, Import, Scan, Lock, Gate)
   src/components/    Design system (ui.tsx) and pickers/dialogs/charts (pickers.tsx)
-  src/services/      engine client, invoice HTML, PDF/print/share, exports, files, prefs, biometrics
+  src/services/      engine client, invoice HTML, PDF/print/share, ESC/POS receipts + Bluetooth printer,
+                     exports, files, prefs, biometrics
   src/database/      key management (keystore.ts) — the database itself lives in Rust
   src/state/         session (engine start, business selection, lock), scan hand-off
   src/hooks/         useEngineQuery

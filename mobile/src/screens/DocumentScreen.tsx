@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { ConfirmDialog } from '../components/pickers';
@@ -10,6 +10,8 @@ import type { DocType } from '../models/types';
 import { routes } from '../navigation/routes';
 import { api } from '../services/engine';
 import { printDocument, shareDocument, whatsappSummary } from '../services/pdf';
+import { loadInvoicePrefs } from '../services/prefs';
+import { loadPrinter, printerAvailable, printReceipt, type PrinterPrefs } from '../services/printer';
 import { useSession } from '../state/session';
 import { space } from '../theme';
 import { formatDate } from '../utilities/dates';
@@ -37,6 +39,11 @@ export function DocumentScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [printer, setPrinter] = useState<PrinterPrefs | null>(null);
+
+  useEffect(() => {
+    if (printerAvailable()) void loadPrinter().then(setPrinter).catch(() => setPrinter(null));
+  }, []);
 
   if (error) return <Screen><ErrorBox message={error} /></Screen>;
   if (!doc || !s.business) return <Loading />;
@@ -97,6 +104,14 @@ export function DocumentScreen() {
           <Button title="Share PDF" style={{ flex: 1 }} loading={busy === 'share'} onPress={() => void run('share', () => shareDocument(doc, business))} />
           <Button title="Print" variant="secondary" style={{ flex: 1 }} loading={busy === 'print'} onPress={() => void run('print', () => printDocument(doc, business))} />
         </Row>
+        {printer ? (
+          <Button
+            title={`Print receipt on ${printer.name}`}
+            variant="secondary"
+            loading={busy === 'bt'}
+            onPress={() => void run('bt', async () => printReceipt(doc, business, printer, (await loadInvoicePrefs(business.id)).footer))}
+          />
+        ) : null}
         <Button title="Message on WhatsApp" variant="secondary" onPress={() => void run('wa', () => whatsappSummary(doc, business))} />
         {live && spec?.payment_direction && doc.balance_due > 0 ? (
           <Button

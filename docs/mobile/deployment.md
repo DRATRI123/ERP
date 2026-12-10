@@ -69,9 +69,22 @@ Updates: install the newer APK over the old one (same signing key) — data is k
 signed with a different key cannot update the installed app; Android requires uninstalling
 first, which deletes the app's data. Make a backup before switching keys.
 
+## Android permissions
+
+| Permission | Why | When asked |
+|---|---|---|
+| Camera | barcode scanning | first scan |
+| Biometric | fingerprint/face unlock | when turned on |
+| Nearby devices (`BLUETOOTH_CONNECT`; `BLUETOOTH` up to Android 11) | printing to a paired Bluetooth printer | first time a printer is looked up or used |
+
+No location, contacts, storage or microphone permission is requested. Bluetooth is limited to
+printers already paired in Android's settings: the app never scans for devices.
+
 ## Release checklist
 
 - `versionCode` / `version` bumped in `mobile/app.json`.
 - CI green on the commit; artifact downloaded and installed on at least one real device.
 - Create bill → share PDF → print preview → backup → restore on a second device.
+- Bluetooth printer: pair it in Android settings → Settings → Bluetooth printer → print test page
+  (checks width, QR support and a Gujarati/Hindi line) → print a bill with a Gujarati item name.
 - Release signing secrets configured.

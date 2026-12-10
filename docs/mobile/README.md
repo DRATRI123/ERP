@@ -39,12 +39,13 @@ What is built and tested, and what is not. Nothing below is marked done if it is
 | 22 reports with PDF/CSV export | Done. GST figures are working figures, the profit report is an estimate — both are labelled as such in the app. |
 | Invoice PDF: 5 A4 templates + 58/80 mm receipts, logo, accent colour, signature, UPI QR, English/Hindi/Gujarati with embedded Noto fonts | Done, unit-tested HTML; PDF rendering is by the Android print system |
 | Print (Android print system), share PDF (WhatsApp/email/Drive via share sheet), WhatsApp text summary | Done |
+| Direct Bluetooth ESC/POS thermal printing (58/80 mm, paired printers only): English text in the printer font, Gujarati/Hindi lines drawn by the phone and sent as raster images, UPI QR, cutter, test page | Built; receipt layout unit-tested and the Kotlin compiles in CI. **Not yet tried on a physical printer** — run the test page on yours first. |
 | Barcode scanning with the camera; keyboard-mode Bluetooth/USB scanners | Done |
 | CSV import (products, customers, suppliers) with column mapping, duplicate/invalid detection and preview | Done, tested |
 | PIN lock (Argon2, lockout), fingerprint/face unlock, auto-lock after 60 s in background | Done |
 | Encrypted backups with passphrase, verification, preview, typed confirmation, previous data kept on restore; key-loss recovery | Done, tested |
 | Light/dark theme, 48 dp touch targets, screen-reader labels | Done |
-| Not done | Direct Bluetooth ESC/POS thermal printing (printing goes through Android print services instead); scheduled automatic backups; reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); iOS build; e-invoicing/e-way bill (needs government APIs); translated app screens (printed documents are translated). |
+| Not done | Bluetooth Low Energy-only printers (classic Bluetooth serial printers are supported); scheduled automatic backups; reading `.xlsx` directly (save as CSV); Google Drive API upload (use the share sheet); iOS build; e-invoicing/e-way bill (needs government APIs); translated app screens (printed documents are translated). |
 
 The APK and AAB are produced by the `mobile` GitHub Actions workflow (this development
 environment has no Android SDK). See [deployment.md](deployment.md).

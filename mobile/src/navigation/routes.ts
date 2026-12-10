@@ -19,6 +19,7 @@ export const routes = {
   report: (name: string) => ({ pathname: '/report/[name]' as const, params: { name } }),
   business: (id: string | 'new') => ({ pathname: '/business/[id]' as const, params: { id } }),
   invoiceSettings: '/invoice-settings' as const,
+  printer: '/printer' as const,
   security: '/security' as const,
   backup: '/backup' as const,
   importData: '/import' as const,

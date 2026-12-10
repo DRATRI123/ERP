@@ -23,6 +23,7 @@ creates a business, product and invoice, checks an error envelope and a ₹ UTF-
 |---|---|---|
 | `utilities.test.ts` | 9 | rupee/quantity/rate parsing without floats, Indian grouping, date ranges, CSV parsing, formula-injection guard, column mapping |
 | `invoiceHtml.test.ts` | 10 | Hindi/Gujarati title for every engine document title, stored amounts printed, HTML escaping, no network references in any template/paper, IGST vs CGST/SGST, Gujarati/Hindi labels and font embedding only when needed, UPI QR only when due, unsafe image/SVG rejected, cancelled stamp |
+| `escpos.test.ts` | 6 | thermal receipt layout fits 32/48 columns, stored amounts, ₹ → Rs., Gujarati/Hindi lines become phone-drawn image segments (with the amount kept alongside), UPI QR only when due, cutter option, exact base64 |
 | `engine.test.ts` | 6 | envelope handling, missing engine, error fields, restore always sends `confirm: true`, report column formatting |
 | `ui.test.tsx` | 4 | typed confirmation for restore, reason required to cancel, PIN pad, accessibility state |
 
