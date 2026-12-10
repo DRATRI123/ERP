@@ -1,0 +1,8 @@
+{
+  "name": "billing-core",
+  "version": "0.1.0",
+  "description": "Expo native module that loads the Rust billing engine (libbilling_core.so) through JNI",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "private": true
+}

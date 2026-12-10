@@ -1,0 +1,116 @@
+name: mobile
+
+# The offline Android billing app: Rust engine tests, the JNI bridge, the React Native code,
+# and an installable APK + Play Store AAB as build artifacts.
+on:
+  push:
+    paths: ["rust-core/**", "mobile/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["rust-core/**", "mobile/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: rust-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-core
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --features jni -- -D warnings
+      - name: Unit, rule and end-to-end tests
+        run: cargo test --release
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: JNI bridge smoke test (the entry point Android calls)
+        run: scripts/jni-smoke.sh
+
+  app:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx jest --ci
+      - name: Bundle the JavaScript for Android
+        run: npx expo export --platform android --output-dir /tmp/export
+
+  android:
+    needs: [rust, app]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-core
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Build the Rust engine for Android
+        run: |
+          cargo install cargo-ndk --locked
+          rust-core/scripts/build-android.sh
+      - name: Generate the native Android project
+        working-directory: mobile
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+      - name: Build release APK and AAB
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Check the engine is inside the APK
+        run: |
+          unzip -l mobile/android/app/build/outputs/apk/release/app-release.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libbilling_core.so'
+      - name: Sign with the release key (when the repository has one)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No release key configured: artifacts are signed with the debug key (fine for testing, not for the Play Store)."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD "$APK"
+          "$BT/apksigner" verify "$APK"
+          jarsigner -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            mobile/android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: billing-android-${{ github.sha }}
+          path: |
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

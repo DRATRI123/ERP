@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Bluetooth thermal printers. Android 12+ asks for "Nearby devices"; older versions grant
+       these at install. No location or scanning: only printers already paired in Android's
+       Bluetooth settings are used. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+</manifest>
