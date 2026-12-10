@@ -13,6 +13,9 @@ It is **not** a SaaS product: there is no public sign-up, subscriptions or tenan
 * [Deployment](docs/deployment.md) – VPS setup, Docker Compose, Caddy, backups, monitoring
 * [Operations](docs/operations.md) – routine tasks, health warnings, incidents, commands
 * [Security](docs/security.md) and [Performance](docs/performance.md) – controls, audit findings, load-test results
+* [Offline Android app](docs/mobile/README.md) – a separate, fully offline billing & GST app
+  for one phone (React Native + a Rust engine with an encrypted SQLite database) in
+  [`mobile/`](mobile) and [`rust-core/`](rust-core)
 
 ## Status
 
